@@ -14,6 +14,7 @@ export function CreateForm({ onCreated }: Props) {
   const [slug, setSlug] = useState('');
   const [maxClicks, setMaxClicks] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [suggestion, setSuggestion] = useState<string | null>(null);
   const [success, setSuccess] = useState<Link | null>(null);
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -38,7 +39,14 @@ export function CreateForm({ onCreated }: Props) {
       setMaxClicks('');
       onCreated();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
+      if (err instanceof ApiError && err.code === 'slug_taken' && typeof err.extra.suggestion === 'string') {
+        const suggestion = err.extra.suggestion as string;
+        setError(`${err.message} Try the suggested alternative: `);
+        setSuggestion(suggestion);
+      } else {
+        setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.');
+        setSuggestion(null);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -143,6 +151,20 @@ export function CreateForm({ onCreated }: Props) {
         {error && (
           <div className="alert alert-error" role="alert">
             {error}
+            {suggestion && (
+              <button
+                type="button"
+                className="suggested-slug"
+                onClick={() => {
+                  setSlug(suggestion);
+                  setError(null);
+                  setSuggestion(null);
+                }}
+                title="Use this slug instead"
+              >
+                {suggestion}
+              </button>
+            )}
           </div>
         )}
 

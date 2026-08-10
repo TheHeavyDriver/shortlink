@@ -328,6 +328,29 @@ body {
   border: 1px solid #f5c6c6;
 }
 
+/* Inline "use this suggested slug instead" chip inside a 409 alert. */
+.suggested-slug {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px dashed currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  vertical-align: baseline;
+}
+.suggested-slug:hover {
+  background: rgba(0, 0, 0, 0.06);
+  text-decoration: underline;
+}
+.suggested-slug:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .result {
   margin-top: 16px;
   border: 1px solid #c9efd8;

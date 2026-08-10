@@ -5,6 +5,8 @@ export class ApiError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    /** Extra fields from the server error, e.g. a suggested alternative slug. */
+    public readonly extra: Record<string, unknown> = {},
   ) {
     super(message);
     this.name = 'ApiError';
@@ -12,7 +14,7 @@ export class ApiError extends Error {
 }
 
 interface ErrorBody {
-  error?: { code?: string; message?: string };
+  error?: { code?: string; message?: string; suggestion?: string };
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -32,6 +34,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       res.status,
       body?.error?.code ?? 'error',
       body?.error?.message ?? `Request failed (${res.status})`,
+      body?.error?.suggestion ? { suggestion: body?.error?.suggestion } : {},
     );
   }
 
