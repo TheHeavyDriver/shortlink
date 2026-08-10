@@ -115,6 +115,7 @@ describe('GET /r/:slug integration', () => {
     const res = await request(app).get('/r/build-time').set('Referer', 'https://newsletter.example/x');
     expect(res.status).toBe(302);
     expect(res.headers.location).toBe('https://blog.example.com/how-we-cut-build-time');
+    expect(res.headers['cache-control']).toBe('no-store');
 
     const clicks = db.prepare('SELECT referrer FROM clicks').all() as { referrer: string | null }[];
     expect(clicks).toHaveLength(1);
@@ -129,6 +130,7 @@ describe('GET /r/:slug integration', () => {
     db.prepare('UPDATE links SET clicks = 500 WHERE slug = ?').run('webinar');
     const after = await request(app).get('/r/webinar');
     expect(after.status).toBe(410);
+    expect(after.headers['cache-control']).toBe('no-store');
   });
 
   it('returns 410 for a disabled link and 404 for an unknown slug', async () => {
