@@ -1,16 +1,15 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { DatabaseSync as DatabaseSyncType } from 'node:sqlite';
-import type { Config } from './config.js';
+import type { DatabaseSync } from 'node:sqlite';
+export type { DatabaseSync };
 
 // Node's built-in SQLite module is newer than Vite 5's known-builtins list, so the
 // vite/vitest transform chokes on an `import ... from 'node:sqlite'` specifier.
 // Load the runtime value via getBuiltinModule instead; the static import remains
 // for types only (and is erased before any transform runs). tsx and node execute
 // this identically.
-const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as {
-  DatabaseSync: typeof DatabaseSyncType;
-};
+const sqliteBuiltin = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
+const { DatabaseSync: DatabaseSyncCtor } = sqliteBuiltin;
 
 /**
  * Open a SQLite database and make sure the schema exists.
@@ -23,7 +22,7 @@ const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as {
  * reserved lock at `BEGIN IMMEDIATE`).
  */
 export function openDatabase(dbPath: string): DatabaseSync {
-  const db = new DatabaseSync(dbPath);
+  const db = new DatabaseSyncCtor(dbPath);
   db.exec('PRAGMA journal_mode = WAL');
   db.exec('PRAGMA foreign_keys = ON');
   migrate(db);
@@ -70,6 +69,3 @@ export function withImmediateTransaction<T>(db: DatabaseSync, fn: () => T): T {
 export function nowIso(): string {
   return new Date().toISOString();
 }
-
-export { loadConfig };
-export type { Config };

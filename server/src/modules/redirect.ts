@@ -49,12 +49,12 @@ export function resolveShortLink(
   return withImmediateTransaction(db, () => {
     const result = updateStmt.run(slug);
     if (result.changes === 0) {
-      const row = selectStmt.get(slug) as LinkRowForRedirect | undefined;
+      const row = selectStmt.get(slug) as unknown as LinkRowForRedirect | undefined;
       if (!row) return { kind: 'not_found' };
       // Either disabled, or the cap is already exhausted — both mean 410 Gone.
       return { kind: 'gone' };
     }
-    const row = selectStmt.get(slug) as LinkRowForRedirect;
+    const row = selectStmt.get(slug) as unknown as LinkRowForRedirect;
     insertClickStmt.run(row.id, referrer ?? null, nowIso());
     return { kind: 'redirect', destinationUrl: row.destination_url };
   });

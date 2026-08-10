@@ -18,7 +18,8 @@ export interface Link {
 export interface CreateLinkInput {
   destinationUrl: string;
   slug?: string;
-  maxClicks?: number;
+  /** Accept a numeric string too — the UI sends '' for an empty cap field. */
+  maxClicks?: number | string | null;
 }
 
 export interface ListOptions {
@@ -122,7 +123,11 @@ export function validateSlug(slug: string): string | null {
   return null;
 }
 
-function normalizeCreateInput(input: CreateLinkInput): Required<Pick<CreateLinkInput, 'destinationUrl' | 'slug' | 'maxClicks'>> {
+function normalizeCreateInput(input: CreateLinkInput): {
+  destinationUrl: string;
+  slug: string;
+  maxClicks: number | null;
+} {
   const destinationUrl = typeof input.destinationUrl === 'string' ? input.destinationUrl.trim() : '';
   const slugRaw = typeof input.slug === 'string' ? input.slug.trim() : '';
   const slug = slugRaw === '' ? '' : slugRaw;
@@ -228,7 +233,7 @@ export function createLinksModule(db: DatabaseSync): LinksModule {
       }
 
       insertStmt.run(finalSlug, destinationUrl, maxClicks, nowIso());
-      const row = getBySlugStmt.get(finalSlug) as LinkRow;
+      const row = getBySlugStmt.get(finalSlug) as unknown as LinkRow;
       return rowToLink(row);
     },
 
@@ -240,30 +245,30 @@ export function createLinksModule(db: DatabaseSync): LinksModule {
 
       if (search !== '') {
         const pattern = `%${escapeLike(search)}%`;
-        const { n } = countSearchStmt.get(pattern, pattern) as { n: number };
-        const rows = listSearchStmt.all(pattern, pattern, pageSize, offset) as LinkRow[];
+        const { n } = countSearchStmt.get(pattern, pattern) as unknown as { n: number };
+        const rows = listSearchStmt.all(pattern, pattern, pageSize, offset) as unknown as LinkRow[];
         return { items: rows.map(rowToLink), total: Number(n), page, pageSize };
       }
 
-      const { n } = countAllStmt.get() as { n: number };
-      const rows = listAllStmt.all(pageSize, offset) as LinkRow[];
+      const { n } = countAllStmt.get() as unknown as { n: number };
+      const rows = listAllStmt.all(pageSize, offset) as unknown as LinkRow[];
       return { items: rows.map(rowToLink), total: Number(n), page, pageSize };
     },
 
     getById(id) {
-      const row = getByIdStmt.get(id) as LinkRow | undefined;
+      const row = getByIdStmt.get(id) as unknown as LinkRow | undefined;
       return row ? rowToLink(row) : null;
     },
 
     getBySlug(slug) {
-      const row = getBySlugStmt.get(slug) as LinkRow | undefined;
+      const row = getBySlugStmt.get(slug) as unknown as LinkRow | undefined;
       return row ? rowToLink(row) : null;
     },
 
     setEnabled(id, enabled) {
       const result = setEnabledStmt.run(enabled ? 1 : 0, id);
       if (result.changes === 0) return null;
-      const row = getByIdStmt.get(id) as LinkRow;
+      const row = getByIdStmt.get(id) as unknown as LinkRow;
       return rowToLink(row);
     },
 
